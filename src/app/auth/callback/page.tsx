@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, Suspense } from "react";
-import { clearOAuthStorage, getAuthClient } from "@/lib/supabase/auth-client";
+import { OAUTH_STORAGE_KEY, clearOAuthStorage, getAuthClient } from "@/lib/supabase/auth-client";
 import { createClient } from "@/lib/supabase/client";
 
 const FLOW_ID_SESSION_KEY = "sb_oauth_flow_id";
@@ -10,12 +10,21 @@ const FLOW_ID_SESSION_KEY = "sb_oauth_flow_id";
 // duplicadas em React StrictMode (dev) ou re-renderizações antes do redirect.
 const inFlightExchanges = new Map<string, Promise<string>>();
 
+function hasStoredVerifierForFlow(flowId: string): boolean {
+  try {
+    return window.localStorage.getItem(`${OAUTH_STORAGE_KEY}-flow-${flowId}-code-verifier`) !== null;
+  } catch {
+    return false;
+  }
+}
+
 async function exchangeOAuthCode(code: string, sbFlowId: string | null): Promise<string> {
   try {
     const authClient = getAuthClient();
+    const validFlowId = sbFlowId && hasStoredVerifierForFlow(sbFlowId) ? sbFlowId : null;
     const { data, error } = await authClient.auth.exchangeCodeForSession(
       code,
-      sbFlowId ? { flowId: sbFlowId } : undefined
+      validFlowId ? { flowId: validFlowId } : undefined
     );
 
     if (error || !data?.session) {

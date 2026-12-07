@@ -35,18 +35,23 @@ function getErrorMessage(error: string | null, reason: string | null): string | 
 function LoginContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorReason, setErrorReason] = useState<string | null>(null);
   const searchParams = useSearchParams();
 
   useEffect(() => {
     const errorParam = searchParams.get("error");
     const reason = searchParams.get("reason");
     const message = getErrorMessage(errorParam, reason);
-    if (message) setError(message);
+    if (message) {
+      setError(message);
+      setErrorReason(reason);
+    }
   }, [searchParams]);
 
   const handleGoogleLogin = async () => {
     setLoading(true);
     setError(null);
+    setErrorReason(null);
 
     // Limpa eventual sessão OAuth temporária anterior antes de iniciar novo fluxo
     clearOAuthStorage();
@@ -131,6 +136,11 @@ function LoginContent() {
             <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
               <p className="font-semibold mb-1">Falha na autenticação</p>
               <p>{error}</p>
+              {errorReason && (
+                <p className="mt-2 text-xs text-red-500/90 font-mono break-all">
+                  Detalhe: {errorReason}
+                </p>
+              )}
             </div>
           )}
 
