@@ -264,6 +264,43 @@ Edite a função `generateAlerts` em `src/lib/scoring.ts`.
 
 ## ❓ Problemas comuns
 
+### `auth_callback_failed` em produção (Vercel)
+
+Este é o erro mais comum no primeiro deploy. Siga este checklist em ordem:
+
+**1. Verifique as variáveis de ambiente na Vercel**
+
+Acesse Vercel → seu projeto → **Settings → Environment Variables** e confirme que existem:
+```
+NEXT_PUBLIC_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_ANON_KEY
+```
+Se não existirem, adicione-as e faça um novo deploy (**Deployments → Redeploy**).
+
+**2. Atualize o Site URL no Supabase para a URL de produção**
+
+Supabase → **Authentication → URL Configuration** → **Site URL**:
+```
+https://humor-rose.vercel.app
+```
+(use a URL real que a Vercel gerou para você)
+
+**3. Adicione a URL de callback de produção no Supabase**
+
+No mesmo campo **Redirect URLs**, adicione (uma por linha):
+```
+http://localhost:3000/auth/callback
+https://humor-rose.vercel.app/auth/callback
+```
+
+**4. Veja o erro real nos logs da Vercel**
+
+Após o próximo deploy, o erro exato aparece nos logs:  
+Vercel → seu projeto → **Functions** → clique em `/auth/callback` → veja os logs.  
+O erro impresso é o que `exchangeCodeForSession` retornou — isso mostra se é problema de env var, de PKCE ou de URL.
+
+---
+
 ### Após o login com Google, fui parar em `http://localhost:3000/?code=...`
 Isso significa que a URL `http://localhost:3000/auth/callback` **não está** na lista de Redirect URLs do Supabase, então o Supabase caiu de volta para o Site URL com o código na query string.
 

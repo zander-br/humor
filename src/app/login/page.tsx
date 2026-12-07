@@ -5,15 +5,39 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Suspense } from "react";
 
+function getErrorMessage(error: string | null, reason: string | null): string | null {
+  if (!error) return null;
+
+  if (reason === "no_code") {
+    return "O link de autenticação é inválido ou expirou. Tente fazer login novamente.";
+  }
+
+  if (reason?.toLowerCase().includes("pkce") || reason?.toLowerCase().includes("code verifier")) {
+    return "Erro de autenticação segura (PKCE). Verifique se os cookies estão habilitados no navegador e tente novamente.";
+  }
+
+  if (reason?.toLowerCase().includes("invalid") || reason?.toLowerCase().includes("expired")) {
+    return "O código de autenticação expirou. Por favor, tente fazer login novamente.";
+  }
+
+  if (reason?.toLowerCase().includes("redirect")) {
+    return "URL de callback não autorizada. Verifique a configuração do Supabase (Redirect URLs).";
+  }
+
+  // Generic fallback with a hint to check Vercel logs
+  return "Ocorreu um erro ao finalizar o login. Se o problema persistir, verifique os logs da Vercel para mais detalhes.";
+}
+
 function LoginContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (searchParams.get("error")) {
-      setError("Ocorreu um erro na autenticação. Tente novamente.");
-    }
+    const errorParam = searchParams.get("error");
+    const reason = searchParams.get("reason");
+    const message = getErrorMessage(errorParam, reason);
+    if (message) setError(message);
   }, [searchParams]);
 
   const handleGoogleLogin = async () => {
@@ -71,8 +95,9 @@ function LoginContent() {
 
           {/* Error message */}
           {error && (
-            <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm text-center">
-              {error}
+            <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
+              <p className="font-semibold mb-1">Falha na autenticação</p>
+              <p>{error}</p>
             </div>
           )}
 
