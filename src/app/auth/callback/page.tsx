@@ -1,69 +1,41 @@
 "use client";
 
 import { useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 function CallbackContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     const supabase = createClient();
 
-    async function handleCallback() {
-      const code = searchParams.get("code");
-      const errorParam = searchParams.get("error");
-      const errorDescription = searchParams.get("error_description");
-
-      // Supabase às vezes redireciona com ?error=... em vez de code
-      if (errorParam) {
-        console.error("[callback] OAuth error:", errorParam, errorDescription);
-        router.replace(
-          `/login?error=auth_callback_failed&reason=${encodeURIComponent(errorDescription ?? errorParam)}`
-        );
-        return;
-      }
-
-      if (!code) {
-        // Fluxo implícito: tokens chegam no hash (#access_token=...)
-        // O browser client com detectSessionInUrl:false não lê o hash
-        // automaticamente, então verificamos a sessão atual.
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
+    // createBrowserClient já tem detectSessionInUrl: true no browser.
+    // Isso significa que, ao ser instanciado aqui com ?code=...&sb_flow_id=...
+    // na URL, ele faz o exchangeCodeForSession *automaticamente* e internamente.
+    // Não chamamos exchangeCodeForSession de forma manual — isso consumiria o
+    // code uma segunda vez e geraria erro. Apenas escutamos o resultado.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (event === "SIGNED_IN" && session) {
           router.replace("/dashboard");
-        } else {
-          router.replace("/login?error=auth_callback_failed&reason=no_code");
-        }
-        return;
-      }
-
-      // Fluxo PKCE: troca o code pelo session usando o mesmo
-      // browser client que salvou o code_verifier (cookie com maxAge).
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-
-      if (error) {
-        console.error("[callback] exchangeCodeForSession:", error.message);
-
-        // Último recurso: o Supabase pode ter estabelecido a sessão
-        // mesmo assim (algumas versões fazem isso). Checamos antes de errar.
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          router.replace("/dashboard");
-          return;
         }
 
-        router.replace(
-          `/login?error=auth_callback_failed&reason=${encodeURIComponent(error.message)}`
-        );
-        return;
+        // INITIAL_SESSION dispara ao final do _initialize().
+        // Se chegar aqui sem sessão, o exchange automático falhou.
+        if (event === "INITIAL_SESSION" && !session) {
+          const params = new URLSearchParams(window.location.search);
+          const errorParam = params.get("error");
+          const reason = errorParam ?? "pkce_exchange_failed";
+          router.replace(
+            `/login?error=auth_callback_failed&reason=${encodeURIComponent(reason)}`
+          );
+        }
       }
+    );
 
-      router.replace("/dashboard");
-    }
-
-    handleCallback();
-  }, [router, searchParams]);
+    return () => subscription.unsubscribe();
+  }, [router]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50">
