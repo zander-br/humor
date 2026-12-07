@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { getAuthClient } from "@/lib/supabase/auth-client";
+import { clearOAuthStorage, getAuthClient } from "@/lib/supabase/auth-client";
 import { Suspense } from "react";
 
 function getErrorMessage(error: string | null, reason: string | null): string | null {
@@ -12,8 +12,12 @@ function getErrorMessage(error: string | null, reason: string | null): string | 
     return "O link de autenticação é inválido ou expirou. Tente fazer login novamente.";
   }
 
+  if (reason?.toLowerCase().includes("access_denied")) {
+    return "Login com Google cancelado. Tente novamente quando quiser entrar.";
+  }
+
   if (reason?.toLowerCase().includes("pkce") || reason?.toLowerCase().includes("code verifier")) {
-    return "Erro de autenticação segura (PKCE). Verifique se os cookies estão habilitados no navegador e tente novamente.";
+    return "Erro de autenticação segura (PKCE). Verifique se os cookies e o armazenamento local estão habilitados no navegador e tente novamente.";
   }
 
   if (reason?.toLowerCase().includes("invalid") || reason?.toLowerCase().includes("expired")) {
@@ -44,13 +48,16 @@ function LoginContent() {
     setLoading(true);
     setError(null);
 
+    // Limpa eventual sessão OAuth temporária anterior antes de iniciar novo fluxo
+    clearOAuthStorage();
+
     // Usa o auth client (localStorage) em vez do @supabase/ssr (cookies).
     // O code_verifier fica em localStorage — não é apagado por cross-site
     // tracking prevention (Safari ITP, Brave, Firefox ETP) durante o redirect.
     const authClient = getAuthClient();
 
-    // skipBrowserRedirect: true → retorna antes de navegar, permitindo
-    // salvar o flowId no sessionStorage como backup para o callback.
+    // skipBrowserRedirect: true → retorna { url, flowId } antes de navegar,
+    // permitindo salvar o flowId no sessionStorage da aba para o callback.
     const { data, error } = await authClient.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -65,14 +72,23 @@ function LoginContent() {
       return;
     }
 
-    // Salva o flowId em sessionStorage: o callback o usa caso ?sb_flow_id=
-    // seja removido da URL pelo Supabase (URL registrada sem wildcard /**).
+    // Salva o flowId em sessionStorage: o callback o usa para localizar o
+    // slot exato do code_verifier sem precisar anexar ?sb_flow_id= na URL
+    // de redirectTo (o que quebraria URLs exatas no allowlist do Supabase).
     if (data.flowId) {
-      try { sessionStorage.setItem("sb_oauth_flow_id", data.flowId); } catch {}
+      try {
+        sessionStorage.setItem("sb_oauth_flow_id", data.flowId);
+      } catch {
+        // Ignore storage errors
+      }
     }
 
-    // Navega para o Google OAuth; o code_verifier já está em localStorage.
-    window.location.href = data.url;
+    // Remove skip_http_redirect=true adicionado por skipBrowserRedirect: true
+    // para que o endpoint /authorize do Supabase faça o redirect HTTP normal ao Google.
+    const authorizeUrl = new URL(data.url);
+    authorizeUrl.searchParams.delete("skip_http_redirect");
+
+    window.location.href = authorizeUrl.toString();
   };
 
   return (

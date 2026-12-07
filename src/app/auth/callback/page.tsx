@@ -1,14 +1,78 @@
 "use client";
 
 import { useEffect, Suspense } from "react";
-import { useRouter } from "next/navigation";
-import { getAuthClient } from "@/lib/supabase/auth-client";
+import { clearOAuthStorage, getAuthClient } from "@/lib/supabase/auth-client";
 import { createClient } from "@/lib/supabase/client";
 
-function CallbackContent() {
-  const router = useRouter();
+const FLOW_ID_SESSION_KEY = "sb_oauth_flow_id";
 
+// Deduplica o exchange por code no nível do módulo para evitar chamadas
+// duplicadas em React StrictMode (dev) ou re-renderizações antes do redirect.
+const inFlightExchanges = new Map<string, Promise<string>>();
+
+async function exchangeOAuthCode(code: string, sbFlowId: string | null): Promise<string> {
+  try {
+    const authClient = getAuthClient();
+    const { data, error } = await authClient.auth.exchangeCodeForSession(
+      code,
+      sbFlowId ? { flowId: sbFlowId } : undefined
+    );
+
+    if (error || !data?.session) {
+      console.error("[callback] exchangeCodeForSession:", error?.message, error?.status);
+      return `/login?error=auth_callback_failed&reason=${encodeURIComponent(
+        error?.message ?? "session_missing"
+      )}`;
+    }
+
+    // Remove ?code= da URL antes de instanciar o client @supabase/ssr,
+    // pois createBrowserClient possui detectSessionInUrl: true e tentaria
+    // reprocessar o código automaticamente.
+    window.history.replaceState(null, "", window.location.pathname);
+
+    // Sincroniza a sessão nos cookies do @supabase/ssr para que o middleware
+    // e os Server Components autentiquem as requisições subsequentes.
+    const ssrClient = createClient();
+    const { error: syncError } = await ssrClient.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+
+    if (syncError) {
+      console.error("[callback] setSession sync:", syncError.message);
+      return `/login?error=auth_callback_failed&reason=${encodeURIComponent(
+        syncError.message
+      )}`;
+    }
+
+    // Limpa apenas a chave temporária do localStorage sem chamar signOut(),
+    // pois signOut({ scope: "local" }) ainda envia POST /logout ao Supabase
+    // e revogaria o refresh token da sessão recém-criada.
+    clearOAuthStorage();
+
+    return "/dashboard";
+  } catch (err) {
+    console.error("[callback] unexpected error:", err);
+    const message = err instanceof Error ? err.message : "unexpected_error";
+    return `/login?error=auth_callback_failed&reason=${encodeURIComponent(message)}`;
+  }
+}
+
+function getOrStartExchange(code: string, sbFlowId: string | null): Promise<string> {
+  const existing = inFlightExchanges.get(code);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = exchangeOAuthCode(code, sbFlowId);
+  inFlightExchanges.set(code, promise);
+  return promise;
+}
+
+function CallbackContent() {
   useEffect(() => {
+    let active = true;
+
     async function handleCallback() {
       const params = new URLSearchParams(window.location.search);
       const code = params.get("code");
@@ -17,7 +81,7 @@ function CallbackContent() {
 
       if (errorParam) {
         console.error("[callback] OAuth error:", errorParam, errorDescription);
-        router.replace(
+        window.location.replace(
           `/login?error=auth_callback_failed&reason=${encodeURIComponent(
             errorDescription ?? errorParam
           )}`
@@ -26,60 +90,56 @@ function CallbackContent() {
       }
 
       if (!code) {
-        router.replace("/login?error=auth_callback_failed&reason=no_code");
+        // Fallback para fluxo implícito caso o Supabase retorne tokens no hash
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+
+        if (accessToken && refreshToken) {
+          window.history.replaceState(null, "", window.location.pathname);
+          const ssrClient = createClient();
+          const { error: syncError } = await ssrClient.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (!syncError) {
+            window.location.replace("/dashboard");
+            return;
+          }
+        }
+
+        window.location.replace("/login?error=auth_callback_failed&reason=no_code");
         return;
       }
 
-      // Recupera o flowId — necessário para apontar para o slot correto
-      // (storageKey-flow-{flowId}-code-verifier) no localStorage.
-      // Sem o flowId explícito, exchangeCodeForSession usaria a chave legada,
-      // onde pode haver um verifier antigo de tentativa anterior → invalid_grant.
       const sbFlowId =
         params.get("sb_flow_id") ??
-        (() => { try { return sessionStorage.getItem("sb_oauth_flow_id"); } catch { return null; } })();
+        (() => {
+          try {
+            return sessionStorage.getItem(FLOW_ID_SESSION_KEY);
+          } catch {
+            return null;
+          }
+        })();
 
-      try { sessionStorage.removeItem("sb_oauth_flow_id"); } catch {}
-
-      console.log("[callback] code:", code?.slice(0, 8) + "…", "| flowId:", sbFlowId?.slice(0, 8) + "…");
-
-      // 1. Exchange usando o auth client (localStorage — não apagado pelo browser).
-      //    O flowId aponta para o verifier correto no slot de localStorage.
-      const authClient = getAuthClient();
-      const { data, error } = await authClient.auth.exchangeCodeForSession(
-        code,
-        sbFlowId ? { flowId: sbFlowId } : undefined
-      );
-
-      if (error || !data?.session) {
-        console.error("[callback] exchangeCodeForSession:", error?.message);
-        router.replace(
-          `/login?error=auth_callback_failed&reason=${encodeURIComponent(
-            error?.message ?? "session_missing"
-          )}`
-        );
-        return;
+      try {
+        sessionStorage.removeItem(FLOW_ID_SESSION_KEY);
+      } catch {
+        // Ignore storage errors
       }
 
-      // 2. Sincroniza a sessão nos cookies do @supabase/ssr para que o
-      //    middleware consiga autenticar requisições server-side subsequentes.
-      const ssrClient = createClient();
-      const { error: syncError } = await ssrClient.auth.setSession({
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-      });
-
-      if (syncError) {
-        console.error("[callback] setSession sync:", syncError.message);
+      const targetUrl = await getOrStartExchange(code, sbFlowId);
+      if (active) {
+        window.location.replace(targetUrl);
       }
-
-      // 3. Remove a sessão do localStorage (agora está nos cookies SSR).
-      await authClient.auth.signOut({ scope: "local" });
-
-      router.replace("/dashboard");
     }
 
     handleCallback();
-  }, [router]);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50">
