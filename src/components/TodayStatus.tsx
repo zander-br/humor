@@ -40,10 +40,10 @@ export function TodayStatus({ todayEntry, onRegister, onViewToday, onEditToday }
         />
 
         <div className="relative">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1 capitalize">
+          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1 capitalize">
             {weekday}
           </p>
-          <p className="text-sm text-gray-500 mb-4">{dateStr}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{dateStr}</p>
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -54,7 +54,7 @@ export function TodayStatus({ todayEntry, onRegister, onViewToday, onEditToday }
                 {emoji}
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-medium mb-0.5">
+                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">
                   Humor de hoje
                 </p>
                 <div className="flex items-baseline gap-1.5">
@@ -64,7 +64,7 @@ export function TodayStatus({ todayEntry, onRegister, onViewToday, onEditToday }
                   >
                     {todayEntry.score}
                   </span>
-                  <span className="text-sm text-gray-400">/100</span>
+                  <span className="text-sm text-gray-400 dark:text-gray-500">/100</span>
                 </div>
                 <p className="text-sm font-semibold" style={{ color: scoreColor }}>
                   {classification}
@@ -75,7 +75,7 @@ export function TodayStatus({ todayEntry, onRegister, onViewToday, onEditToday }
             <div className="flex flex-col gap-2">
               <button
                 onClick={onViewToday}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/80 hover:bg-white border border-gray-200/60 text-gray-700 font-semibold text-sm transition-all shadow-sm hover:shadow"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/60 hover:bg-white dark:hover:bg-slate-900 border border-gray-200/60 dark:border-slate-600/60 text-gray-700 dark:text-gray-200 font-semibold text-sm transition-all shadow-sm hover:shadow"
               >
                 <Eye size={15} />
                 Ver

@@ -35,10 +35,10 @@ export function StatsRow({ entries }: StatsRowProps) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {/* Average */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700 shadow-sm">
         <div className="flex items-center gap-2 mb-1">
-          <BarChart2 size={14} className="text-gray-400" />
-          <span className="text-xs text-gray-500 font-medium">Média geral</span>
+          <BarChart2 size={14} className="text-gray-400 dark:text-slate-500" />
+          <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Média geral</span>
         </div>
         <p
           className="text-2xl font-bold"
@@ -52,19 +52,19 @@ export function StatsRow({ entries }: StatsRowProps) {
       </div>
 
       {/* Trend */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700 shadow-sm">
         <div className="flex items-center gap-2 mb-1">
           {trend === null || trend === 0 ? (
-            <Minus size={14} className="text-gray-400" />
+            <Minus size={14} className="text-gray-400 dark:text-slate-500" />
           ) : trend > 0 ? (
             <TrendingUp size={14} className="text-green-500" />
           ) : (
             <TrendingDown size={14} className="text-red-500" />
           )}
-          <span className="text-xs text-gray-500 font-medium">Tendência</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Tendência</span>
         </div>
         {trend === null ? (
-          <p className="text-sm text-gray-400 font-medium mt-1">
+          <p className="text-sm text-gray-400 dark:text-slate-500 font-medium mt-1">
             Poucos dados
           </p>
         ) : (
@@ -75,22 +75,22 @@ export function StatsRow({ entries }: StatsRowProps) {
                   ? "text-green-500"
                   : trend < 0
                   ? "text-red-500"
-                  : "text-gray-500"
+                  : "text-gray-500 dark:text-slate-400"
               }`}
             >
               {trend > 0 ? "+" : ""}
               {trend}
             </p>
-            <p className="text-xs text-gray-400 mt-0.5">vs. semana anterior</p>
+            <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">vs. semana anterior</p>
           </>
         )}
       </div>
 
       {/* Best day */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700 shadow-sm">
         <div className="flex items-center gap-2 mb-1">
           <span className="text-xs">🏆</span>
-          <span className="text-xs text-gray-500 font-medium">Melhor dia</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Melhor dia</span>
         </div>
         <p
           className="text-2xl font-bold"
@@ -104,13 +104,13 @@ export function StatsRow({ entries }: StatsRowProps) {
       </div>
 
       {/* Streak */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-700 shadow-sm">
         <div className="flex items-center gap-2 mb-1">
-          <Calendar size={14} className="text-gray-400" />
-          <span className="text-xs text-gray-500 font-medium">Sequência</span>
+          <Calendar size={14} className="text-gray-400 dark:text-slate-500" />
+          <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Sequência</span>
         </div>
-        <p className="text-2xl font-bold text-violet-600">{streak}</p>
-        <p className="text-xs text-gray-400 mt-0.5">
+        <p className="text-2xl font-bold text-violet-600 dark:text-violet-400">{streak}</p>
+        <p className="text-xs text-gray-400 dark:text-slate-500 mt-0.5">
           {streak === 1 ? "dia seguido" : "dias seguidos"}
         </p>
       </div>

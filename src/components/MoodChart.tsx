@@ -14,6 +14,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { getScoreColor, classifyScore, SCORE_EMOJI } from "@/lib/scoring";
+import { useTheme } from "@/components/ThemeProvider";
 import type { MoodEntry, ChartDataPoint } from "@/types";
 
 interface MoodChartProps {
@@ -50,14 +51,14 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   });
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-3.5 min-w-[160px]">
-      <p className="text-xs text-gray-500 mb-1.5 capitalize">{fullDate}</p>
+    <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-700 p-3.5 min-w-[160px]">
+      <p className="text-xs text-gray-500 dark:text-gray-400 mb-1.5 capitalize">{fullDate}</p>
       <div className="flex items-center gap-2">
         <span className="text-2xl">{emoji}</span>
         <div>
           <p className="text-xl font-bold" style={{ color }}>
             {data.score}
-            <span className="text-xs text-gray-400 font-normal ml-1">/100</span>
+            <span className="text-xs text-gray-400 dark:text-slate-500 font-normal ml-1">/100</span>
           </p>
           <p className="text-xs font-semibold" style={{ color }}>
             {data.classification}
@@ -72,8 +73,8 @@ function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center h-full py-8 text-center">
       <div className="text-5xl mb-3">📊</div>
-      <p className="text-gray-500 font-medium">Nenhum registro ainda</p>
-      <p className="text-gray-400 text-sm mt-1">
+      <p className="text-gray-500 dark:text-gray-400 font-medium">Nenhum registro ainda</p>
+      <p className="text-gray-400 dark:text-slate-500 text-sm mt-1">
         Faça seu primeiro check-in para ver o gráfico
       </p>
     </div>
@@ -81,9 +82,12 @@ function EmptyState() {
 }
 
 export function MoodChart({ entries, onSelectEntry }: MoodChartProps) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   if (entries.length === 0) {
     return (
-      <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 h-72">
+      <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-gray-100 dark:border-slate-700 p-6 h-72">
         <EmptyState />
       </div>
     );
@@ -91,13 +95,18 @@ export function MoodChart({ entries, onSelectEntry }: MoodChartProps) {
 
   const data = prepareChartData(entries);
 
+  // Colors that adapt to theme (used in SVG/Recharts inline props)
+  const gridColor = isDark ? "#2d2847" : "#f1f1f1";
+  const tickColor = isDark ? "#6b7280" : "#9ca3af";
+  const dotStroke = isDark ? "#1a1527" : "#ffffff";
+
   return (
-    <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-6">
+    <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-gray-100 dark:border-slate-700 p-5 sm:p-6">
       <div className="mb-4">
-        <h2 className="text-base font-bold text-gray-900">
+        <h2 className="text-base font-bold text-gray-900 dark:text-white">
           Evolução do Humor
         </h2>
-        <p className="text-xs text-gray-500 mt-0.5">
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
           Clique em um ponto para ver os detalhes do dia
         </p>
       </div>
@@ -105,18 +114,18 @@ export function MoodChart({ entries, onSelectEntry }: MoodChartProps) {
       {/* Score bands legend */}
       <div className="flex flex-wrap gap-2 mb-4">
         {[
-          { label: "Muito baixo", color: "#ef4444", range: "0–25" },
-          { label: "Baixo", color: "#f97316", range: "26–45" },
-          { label: "Moderado", color: "#eab308", range: "46–65" },
-          { label: "Bom", color: "#22c55e", range: "66–85" },
-          { label: "Muito bom", color: "#10b981", range: "86–100" },
+          { label: "Muito baixo", color: "#ef4444" },
+          { label: "Baixo", color: "#f97316" },
+          { label: "Moderado", color: "#eab308" },
+          { label: "Bom", color: "#22c55e" },
+          { label: "Muito bom", color: "#10b981" },
         ].map((band) => (
           <div key={band.label} className="flex items-center gap-1.5">
             <div
               className="w-2 h-2 rounded-full"
               style={{ backgroundColor: band.color }}
             />
-            <span className="text-xs text-gray-500">{band.label}</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400">{band.label}</span>
           </div>
         ))}
       </div>
@@ -136,33 +145,33 @@ export function MoodChart({ entries, onSelectEntry }: MoodChartProps) {
           >
             <defs>
               <linearGradient id="scoreGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.3} />
+                <stop offset="5%" stopColor="#7c3aed" stopOpacity={isDark ? 0.4 : 0.3} />
                 <stop offset="95%" stopColor="#7c3aed" stopOpacity={0.03} />
               </linearGradient>
             </defs>
 
             {/* Score band backgrounds */}
-            <ReferenceArea y1={0} y2={25} fill="#ef444412" />
-            <ReferenceArea y1={25} y2={45} fill="#f9731610" />
-            <ReferenceArea y1={45} y2={65} fill="#eab30810" />
-            <ReferenceArea y1={65} y2={85} fill="#22c55e10" />
-            <ReferenceArea y1={85} y2={100} fill="#10b98112" />
+            <ReferenceArea y1={0} y2={25} fill={isDark ? "#ef444408" : "#ef444412"} />
+            <ReferenceArea y1={25} y2={45} fill={isDark ? "#f9731608" : "#f9731610"} />
+            <ReferenceArea y1={45} y2={65} fill={isDark ? "#eab30808" : "#eab30810"} />
+            <ReferenceArea y1={65} y2={85} fill={isDark ? "#22c55e08" : "#22c55e10"} />
+            <ReferenceArea y1={85} y2={100} fill={isDark ? "#10b98108" : "#10b98112"} />
 
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="#f1f1f1"
+              stroke={gridColor}
               vertical={false}
             />
             <XAxis
               dataKey="displayDate"
-              tick={{ fontSize: 11, fill: "#9ca3af" }}
+              tick={{ fontSize: 11, fill: tickColor }}
               axisLine={false}
               tickLine={false}
               dy={6}
             />
             <YAxis
               domain={[0, 100]}
-              tick={{ fontSize: 11, fill: "#9ca3af" }}
+              tick={{ fontSize: 11, fill: tickColor }}
               axisLine={false}
               tickLine={false}
               ticks={[0, 25, 50, 75, 100]}
@@ -192,7 +201,7 @@ export function MoodChart({ entries, onSelectEntry }: MoodChartProps) {
                     cy={cy}
                     r={5}
                     fill={color}
-                    stroke="white"
+                    stroke={dotStroke}
                     strokeWidth={2}
                     style={{ cursor: "pointer" }}
                   />
@@ -201,7 +210,7 @@ export function MoodChart({ entries, onSelectEntry }: MoodChartProps) {
               activeDot={{
                 r: 7,
                 fill: "#7c3aed",
-                stroke: "white",
+                stroke: dotStroke,
                 strokeWidth: 2.5,
                 style: { cursor: "pointer" },
               }}

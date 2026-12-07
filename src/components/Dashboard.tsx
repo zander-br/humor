@@ -92,8 +92,8 @@ export function Dashboard({ user, entries, todayEntry }: DashboardProps) {
 
         {/* Recent entries */}
         {entries.length > 0 && (
-          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-6">
-            <h2 className="text-base font-bold text-gray-900 mb-4">
+          <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-gray-100 dark:border-slate-700 p-5 sm:p-6">
+            <h2 className="text-base font-bold text-gray-900 dark:text-white mb-4">
               Histórico de Registros
             </h2>
             <div className="space-y-2.5">
@@ -120,7 +120,7 @@ export function Dashboard({ user, entries, todayEntry }: DashboardProps) {
                     <button
                       key={entry.id}
                       onClick={() => handleSelectChartEntry(entry)}
-                      className="w-full flex items-center gap-4 p-3.5 rounded-2xl hover:bg-gray-50 transition-colors text-left group"
+                      className="w-full flex items-center gap-4 p-3.5 rounded-2xl hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors text-left group"
                     >
                       {/* Score ring */}
                       <div
@@ -128,14 +128,14 @@ export function Dashboard({ user, entries, todayEntry }: DashboardProps) {
                         style={{
                           borderColor: scoreColor,
                           color: scoreColor,
-                          backgroundColor: `${scoreColor}12`,
+                          backgroundColor: `${scoreColor}18`,
                         }}
                       >
                         {entry.score}
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-gray-800 capitalize">
+                        <p className="text-sm font-semibold text-gray-800 dark:text-gray-100 capitalize">
                           {dateLabel}
                         </p>
                         <p
@@ -146,7 +146,7 @@ export function Dashboard({ user, entries, todayEntry }: DashboardProps) {
                         </p>
                       </div>
 
-                      <div className="text-gray-300 group-hover:text-gray-400 transition-colors">
+                      <div className="text-gray-300 dark:text-slate-600 group-hover:text-gray-400 dark:group-hover:text-slate-500 transition-colors">
                         →
                       </div>
                     </button>
@@ -159,7 +159,7 @@ export function Dashboard({ user, entries, todayEntry }: DashboardProps) {
         {/* Empty state hint */}
         {entries.length === 0 && (
           <div className="text-center py-8">
-            <p className="text-gray-400 text-sm">
+            <p className="text-gray-400 dark:text-slate-500 text-sm">
               Faça seu primeiro check-in para começar a acompanhar sua evolução 🌱
             </p>
           </div>

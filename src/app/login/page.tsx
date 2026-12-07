@@ -101,47 +101,47 @@ function LoginContent() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-100">
+    <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-100 dark:from-slate-950 dark:via-violet-950 dark:to-slate-950">
       {/* Background decorations */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" style={{ animationDelay: "1s" }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-violet-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse" style={{ animationDelay: "2s" }} />
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-300 dark:bg-purple-800 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-30 dark:opacity-10 animate-pulse" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-indigo-300 dark:bg-indigo-800 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-30 dark:opacity-10 animate-pulse" style={{ animationDelay: "1s" }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-violet-200 dark:bg-violet-900 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-3xl opacity-20 dark:opacity-10 animate-pulse" style={{ animationDelay: "2s" }} />
       </div>
 
       <div className="relative w-full max-w-md">
         {/* Card */}
-        <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/60 p-10">
+        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/60 dark:border-slate-700/50 p-10">
           {/* Logo / Icon */}
           <div className="flex flex-col items-center mb-8">
-            <div className="w-20 h-20 bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl flex items-center justify-center mb-5 shadow-lg shadow-violet-200">
+            <div className="w-20 h-20 bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl flex items-center justify-center mb-5 shadow-lg shadow-violet-200 dark:shadow-violet-900/40">
               <span className="text-4xl">🧠</span>
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
               Humor
             </h1>
-            <p className="text-gray-500 text-sm mt-1 text-center">
+            <p className="text-gray-500 dark:text-gray-400 text-sm mt-1 text-center">
               Rastreador de bem-estar mental
             </p>
           </div>
 
           {/* Copy */}
           <div className="mb-8 text-center">
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">
+            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100 mb-2">
               Bem-vindo(a) de volta
             </h2>
-            <p className="text-gray-500 text-sm leading-relaxed">
+            <p className="text-gray-500 dark:text-gray-400 text-sm leading-relaxed">
               Faça login para acompanhar sua jornada de bem-estar e visualizar sua evolução ao longo do tempo.
             </p>
           </div>
 
           {/* Error message */}
           {error && (
-            <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
+            <div className="mb-5 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
               <p className="font-semibold mb-1">Falha na autenticação</p>
               <p>{error}</p>
               {errorReason && (
-                <p className="mt-2 text-xs text-red-500/90 font-mono break-all">
+                <p className="mt-2 text-xs text-red-500 dark:text-red-500 font-mono break-all">
                   Detalhe: {errorReason}
                 </p>
               )}
@@ -152,7 +152,7 @@ function LoginContent() {
           <button
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-50 active:bg-gray-100 border-2 border-gray-200 hover:border-gray-300 text-gray-700 font-semibold py-4 px-6 rounded-2xl transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed group"
+            className="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 active:bg-gray-100 dark:active:bg-slate-600 border-2 border-gray-200 dark:border-slate-600 hover:border-gray-300 dark:hover:border-slate-500 text-gray-700 dark:text-gray-200 font-semibold py-4 px-6 rounded-2xl transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed group"
           >
             {loading ? (
               <div className="w-5 h-5 border-2 border-gray-300 border-t-violet-600 rounded-full animate-spin" />
@@ -176,20 +176,20 @@ function LoginContent() {
                 />
               </svg>
             )}
-            <span className="group-hover:text-gray-900 transition-colors">
+            <span className="group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
               {loading ? "Entrando..." : "Continuar com Google"}
             </span>
           </button>
 
           {/* Disclaimer */}
-          <p className="mt-6 text-xs text-gray-400 text-center leading-relaxed">
+          <p className="mt-6 text-xs text-gray-400 dark:text-slate-500 text-center leading-relaxed">
             Este app não é um serviço médico. As informações registradas são
             apenas para acompanhamento pessoal. Se precisar de ajuda,{" "}
             <a
               href="https://cvv.org.br"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-violet-600 hover:underline font-medium"
+              className="text-violet-600 dark:text-violet-400 hover:underline font-medium"
             >
               acesse o CVV
             </a>
@@ -206,10 +206,10 @@ function LoginContent() {
           ].map((f) => (
             <div
               key={f.label}
-              className="bg-white/60 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/80"
+              className="bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm rounded-2xl p-3 text-center border border-white/80 dark:border-slate-700/50"
             >
               <div className="text-2xl mb-1">{f.icon}</div>
-              <div className="text-xs text-gray-600 font-medium">{f.label}</div>
+              <div className="text-xs text-gray-600 dark:text-gray-400 font-medium">{f.label}</div>
             </div>
           ))}
         </div>
