@@ -49,17 +49,30 @@ function LoginContent() {
     // tracking prevention (Safari ITP, Brave, Firefox ETP) durante o redirect.
     const authClient = getAuthClient();
 
-    const { error } = await authClient.auth.signInWithOAuth({
+    // skipBrowserRedirect: true → retorna antes de navegar, permitindo
+    // salvar o flowId no sessionStorage como backup para o callback.
+    const { data, error } = await authClient.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserRedirect: true,
       },
     });
 
-    if (error) {
+    if (error || !data?.url) {
       setError("Erro ao conectar com Google. Tente novamente.");
       setLoading(false);
+      return;
     }
+
+    // Salva o flowId em sessionStorage: o callback o usa caso ?sb_flow_id=
+    // seja removido da URL pelo Supabase (URL registrada sem wildcard /**).
+    if (data.flowId) {
+      try { sessionStorage.setItem("sb_oauth_flow_id", data.flowId); } catch {}
+    }
+
+    // Navega para o Google OAuth; o code_verifier já está em localStorage.
+    window.location.href = data.url;
   };
 
   return (

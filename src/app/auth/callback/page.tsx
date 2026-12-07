@@ -30,12 +30,25 @@ function CallbackContent() {
         return;
       }
 
-      // 1. Troca o code pela sessão usando o auth client (localStorage).
-      //    O code_verifier foi salvo em localStorage durante signInWithOAuth
-      //    na página de login — localStorage sobrevive ao redirect cross-site
-      //    enquanto cookies podem ser apagados por Safari ITP / Brave / Firefox ETP.
+      // Recupera o flowId — necessário para apontar para o slot correto
+      // (storageKey-flow-{flowId}-code-verifier) no localStorage.
+      // Sem o flowId explícito, exchangeCodeForSession usaria a chave legada,
+      // onde pode haver um verifier antigo de tentativa anterior → invalid_grant.
+      const sbFlowId =
+        params.get("sb_flow_id") ??
+        (() => { try { return sessionStorage.getItem("sb_oauth_flow_id"); } catch { return null; } })();
+
+      try { sessionStorage.removeItem("sb_oauth_flow_id"); } catch {}
+
+      console.log("[callback] code:", code?.slice(0, 8) + "…", "| flowId:", sbFlowId?.slice(0, 8) + "…");
+
+      // 1. Exchange usando o auth client (localStorage — não apagado pelo browser).
+      //    O flowId aponta para o verifier correto no slot de localStorage.
       const authClient = getAuthClient();
-      const { data, error } = await authClient.auth.exchangeCodeForSession(code);
+      const { data, error } = await authClient.auth.exchangeCodeForSession(
+        code,
+        sbFlowId ? { flowId: sbFlowId } : undefined
+      );
 
       if (error || !data?.session) {
         console.error("[callback] exchangeCodeForSession:", error?.message);
@@ -47,9 +60,8 @@ function CallbackContent() {
         return;
       }
 
-      // 2. Sincroniza a sessão para os cookies do @supabase/ssr.
-      //    O middleware usa o server client (que lê cookies), então precisamos
-      //    escrever os tokens nos cookies antes de navegar para o dashboard.
+      // 2. Sincroniza a sessão nos cookies do @supabase/ssr para que o
+      //    middleware consiga autenticar requisições server-side subsequentes.
       const ssrClient = createClient();
       const { error: syncError } = await ssrClient.auth.setSession({
         access_token: data.session.access_token,
@@ -58,11 +70,9 @@ function CallbackContent() {
 
       if (syncError) {
         console.error("[callback] setSession sync:", syncError.message);
-        // Mesmo com falha no sync, a sessão está em localStorage.
-        // Tenta navegar — o middleware pode não reconhecer, mas vale tentar.
       }
 
-      // 3. Limpa o localStorage do auth client (sessão agora nos cookies SSR).
+      // 3. Remove a sessão do localStorage (agora está nos cookies SSR).
       await authClient.auth.signOut({ scope: "local" });
 
       router.replace("/dashboard");
