@@ -34,8 +34,8 @@ Este guia explica tudo que precisa ser feito para colocar a aplicação no ar co
 
 1. No painel do Supabase, vá em **Settings → API**
 2. Copie:
-   - **Project URL** → será seu `NEXT_PUBLIC_SUPABASE_URL`
-   - **anon public** key → será seu `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - **Project URL** → será seu `SUPABASE_URL`
+   - **anon public** key → será seu `SUPABASE_ANON_KEY`
 
 ---
 
@@ -105,8 +105,8 @@ npm install
 Crie um arquivo `.env.local` na raiz do projeto:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxxxxxxxxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+SUPABASE_URL=https://xxxxxxxxxxxxxxxxxxxx.supabase.co
+SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
 Substitua pelos valores reais que você copiou no passo 1.3.
@@ -142,8 +142,8 @@ git push -u origin main
    - **Root Directory**: `.` (raiz)
 4. Em **Environment Variables**, adicione:
    ```
-   NEXT_PUBLIC_SUPABASE_URL = https://xxxxxxxxxxxxxxxxxxxx.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+   SUPABASE_URL = https://xxxxxxxxxxxxxxxxxxxx.supabase.co
+   SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
    ```
 5. Clique em **Deploy**
 6. Aguarde o deploy concluir e copie a URL gerada (ex: `https://humor-xyz.vercel.app`)
@@ -272,8 +272,8 @@ Este é o erro mais comum no primeiro deploy. Siga este checklist em ordem:
 
 Acesse Vercel → seu projeto → **Settings → Environment Variables** e confirme que existem:
 ```
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY
+SUPABASE_URL
+SUPABASE_ANON_KEY
 ```
 Se não existirem, adicione-as e faça um novo deploy (**Deployments → Redeploy**).
 

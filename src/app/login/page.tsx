@@ -16,6 +16,10 @@ function getErrorMessage(error: string | null, reason: string | null): string | 
     return "Login com Google cancelado. Tente novamente quando quiser entrar.";
   }
 
+  if (reason?.toLowerCase().includes("api key")) {
+    return "Chave do Supabase inválida. Verifique as variáveis SUPABASE_URL e SUPABASE_ANON_KEY na configuração do ambiente.";
+  }
+
   if (reason?.toLowerCase().includes("pkce") || reason?.toLowerCase().includes("code verifier")) {
     return "Erro de autenticação segura (PKCE). Verifique se os cookies e o armazenamento local estão habilitados no navegador e tente novamente.";
   }
