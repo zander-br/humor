@@ -56,6 +56,10 @@ Este guia explica tudo que precisa ser feito para colocar a aplicação no ar co
 
 ### 2.2 Criar credenciais OAuth
 
+> **Como funciona o fluxo OAuth:**  
+> O usuário → Google → Supabase → seu app.  
+> O Google só conhece a URL do **Supabase**. O Supabase é quem depois redireciona para o seu app (`/auth/callback`). Por isso o Google Cloud Console recebe **apenas** a URL do Supabase.
+
 1. Vá em **APIs & Services → Credentials**
 2. Clique em **Create Credentials → OAuth client ID**
 3. Selecione **Web application**
@@ -66,14 +70,13 @@ Este guia explica tudo que precisa ser feito para colocar a aplicação no ar co
      http://localhost:3000
      https://SEU_DOMINIO.vercel.app
      ```
-   - **Authorized redirect URIs**:
+   - **Authorized redirect URIs** — **apenas esta URL** (a do Supabase, não a do seu app):
      ```
      https://SEU_PROJETO.supabase.co/auth/v1/callback
-     http://localhost:3000/auth/callback
-     https://SEU_DOMINIO.vercel.app/auth/callback
      ```
      
-     > ⚠️ Substitua `SEU_PROJETO` pelo ID do seu projeto Supabase (encontrado na URL do Supabase: `xxxxxxxxxxxx.supabase.co`)
+     > ⚠️ Substitua `SEU_PROJETO` pelo ID do seu projeto Supabase (encontrado na URL: `xxxxxxxxxxxx.supabase.co`)  
+     > ⚠️ **Não adicione** `localhost:3000/auth/callback` nem a URL da Vercel aqui — essas URLs são configuradas no Supabase, não no Google.
 
 5. Clique em **Create**
 6. Copie o **Client ID** e **Client Secret**
@@ -154,13 +157,16 @@ Volte ao **Google Cloud Console → Credentials → seu OAuth Client** e adicion
 
 ### 4.4 Atualizar as URLs de redirect no Supabase
 
+> **Por que isso importa:** O Supabase só redireciona para URLs explicitamente autorizadas. Se a URL de callback do seu app não estiver na lista, o Supabase cai de volta para o **Site URL** e você acaba em `http://localhost:3000/?code=...` em vez de `http://localhost:3000/auth/callback?code=...`.
+
 1. No Supabase, vá em **Authentication → URL Configuration**
-2. Em **Site URL**, coloque: `https://humor-xyz.vercel.app`
-3. Em **Redirect URLs**, adicione:
+2. Em **Site URL**, coloque a URL principal da Vercel: `https://humor-xyz.vercel.app`
+3. Em **Redirect URLs**, adicione **todas estas URLs** (uma por linha):
    ```
-   https://humor-xyz.vercel.app/**
-   http://localhost:3000/**
+   http://localhost:3000/auth/callback
+   https://humor-xyz.vercel.app/auth/callback
    ```
+   > 💡 O Supabase também aceita wildcards (`http://localhost:3000/**`) mas ser explícito evita surpresas.
 4. Clique em **Save**
 
 ---
@@ -258,14 +264,28 @@ Edite a função `generateAlerts` em `src/lib/scoring.ts`.
 
 ## ❓ Problemas comuns
 
+### Após o login com Google, fui parar em `http://localhost:3000/?code=...`
+Isso significa que a URL `http://localhost:3000/auth/callback` **não está** na lista de Redirect URLs do Supabase, então o Supabase caiu de volta para o Site URL com o código na query string.
+
+**Correção:**
+1. Supabase → **Authentication → URL Configuration**
+2. Em **Redirect URLs**, adicione explicitamente:
+   ```
+   http://localhost:3000/auth/callback
+   ```
+3. Salve e tente novamente.
+
+---
+
 ### "Redirect URI mismatch" no Google OAuth
-→ Verifique se a URI de redirect no Google Cloud bate exatamente com a do Supabase.
+O Google recusou o redirect porque a URI não está autorizada no Console.  
+→ No Google Cloud Console, confirme que **Authorized redirect URIs** contém exatamente `https://SEU_PROJETO.supabase.co/auth/v1/callback` (sem barras a mais, sem `localhost`).
 
 ### Login funciona localmente mas não na Vercel
-→ Verifique se as variáveis de ambiente foram adicionadas na Vercel e se as URLs de redirect foram atualizadas.
+→ Verifique se as variáveis de ambiente foram adicionadas na Vercel e se `https://SEU_DOMINIO.vercel.app/auth/callback` está nas Redirect URLs do Supabase.
 
 ### "row-level security policy" error
 → Execute o schema SQL novamente no Supabase SQL Editor.
 
 ### Usuário logado mas sendo redirecionado para /login
-→ Verifique o `Site URL` no Supabase Authentication → URL Configuration.
+→ Verifique o **Site URL** em Supabase → Authentication → URL Configuration. Deve ser a URL principal do seu deploy (Vercel ou `http://localhost:3000` para desenvolvimento local).
