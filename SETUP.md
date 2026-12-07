@@ -264,7 +264,7 @@ Edite a função `generateAlerts` em `src/lib/scoring.ts`.
 
 ## ❓ Problemas comuns
 
-### `auth_callback_failed` em produção (Vercel)
+### `auth_callback_failed` ou "código de autenticação expirou" em produção
 
 Este é o erro mais comum no primeiro deploy. Siga este checklist em ordem:
 
@@ -293,11 +293,8 @@ http://localhost:3000/auth/callback
 https://humor-rose.vercel.app/auth/callback
 ```
 
-**4. Veja o erro real nos logs da Vercel**
-
-Após o próximo deploy, o erro exato aparece nos logs:  
-Vercel → seu projeto → **Functions** → clique em `/auth/callback` → veja os logs.  
-O erro impresso é o que `exchangeCodeForSession` retornou — isso mostra se é problema de env var, de PKCE ou de URL.
+> **Nota técnica sobre a arquitetura do callback:**  
+> O OAuth usa um fluxo PKCE (Proof Key for Code Exchange) em que o `code_verifier` fica armazenado no browser. A troca do código por sessão (`exchangeCodeForSession`) é feita pelo browser client diretamente — isso evita o problema de o server-side não conseguir ler o cookie de verificação PKCE do browser.
 
 ---
 
