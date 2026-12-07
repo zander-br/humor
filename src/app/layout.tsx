@@ -24,7 +24,11 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="antialiased min-h-screen transition-colors duration-300">
+      <body
+        className="antialiased min-h-screen transition-colors duration-300"
+        style={{ background: "var(--bg-gradient)" }}
+        suppressHydrationWarning
+      >
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

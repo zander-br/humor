@@ -5,7 +5,8 @@
 @tailwind utilities;
 
 :root {
-  --background: #f8f7ff;
+  /* Gradient used as background — referenced via inline style on <body> */
+  --bg-gradient: linear-gradient(135deg, #f5f3ff, #faf5ff, #eef2ff);
   --foreground: #1e1b4b;
   --surface: #ffffff;
   --surface-hover: #f9f9ff;
@@ -14,7 +15,7 @@
 }
 
 :root.dark {
-  --background: #0d0b18;
+  --bg-gradient: linear-gradient(135deg, #0d0b18, #160b30, #0d0b18);
   --foreground: #f1f0ff;
   --surface: #18152a;
   --surface-hover: #211d38;
@@ -24,7 +25,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0d0b18;
+    --bg-gradient: linear-gradient(135deg, #0d0b18, #160b30, #0d0b18);
     --foreground: #f1f0ff;
     --surface: #18152a;
     --surface-hover: #211d38;
@@ -40,13 +41,8 @@
 body {
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   color: var(--foreground);
-  background-image: linear-gradient(135deg, #f5f3ff, #faf5ff, #eef2ff);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-.dark body {
-  background-image: linear-gradient(135deg, #0d0b18, #160b30, #0d0b18);
 }
 
 /* Smooth scrollbar */
@@ -76,13 +72,9 @@ body {
   background: #7c3aed;
 }
 
-/* Login page background */
+/* Login page uses the same --bg-gradient variable */
 .login-bg {
-  background-image: linear-gradient(135deg, #f5f3ff, #faf5ff, #e0e7ff);
-}
-
-.dark .login-bg {
-  background-image: linear-gradient(135deg, #0d0b18, #160b30, #0d0b18);
+  background: var(--bg-gradient);
 }
 
 /* Modal backdrop */
