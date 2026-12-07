@@ -5,8 +5,6 @@
 @tailwind utilities;
 
 :root {
-  /* Gradient used as background — referenced via inline style on <body> */
-  --bg-gradient: linear-gradient(135deg, #f5f3ff, #faf5ff, #eef2ff);
   --foreground: #1e1b4b;
   --surface: #ffffff;
   --surface-hover: #f9f9ff;
@@ -15,7 +13,6 @@
 }
 
 :root.dark {
-  --bg-gradient: linear-gradient(135deg, #0d0b18, #160b30, #0d0b18);
   --foreground: #f1f0ff;
   --surface: #18152a;
   --surface-hover: #211d38;
@@ -25,7 +22,6 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg-gradient: linear-gradient(135deg, #0d0b18, #160b30, #0d0b18);
     --foreground: #f1f0ff;
     --surface: #18152a;
     --surface-hover: #211d38;
@@ -72,10 +68,6 @@ body {
   background: #7c3aed;
 }
 
-/* Login page uses the same --bg-gradient variable */
-.login-bg {
-  background: var(--bg-gradient);
-}
 
 /* Modal backdrop */
 .modal-backdrop {
