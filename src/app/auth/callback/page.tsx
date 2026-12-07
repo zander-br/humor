@@ -8,33 +8,66 @@ function CallbackContent() {
   const router = useRouter();
 
   useEffect(() => {
-    const supabase = createClient();
+    async function handleCallback() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const errorParam = params.get("error");
+      const errorDescription = params.get("error_description");
 
-    // createBrowserClient já tem detectSessionInUrl: true no browser.
-    // Isso significa que, ao ser instanciado aqui com ?code=...&sb_flow_id=...
-    // na URL, ele faz o exchangeCodeForSession *automaticamente* e internamente.
-    // Não chamamos exchangeCodeForSession de forma manual — isso consumiria o
-    // code uma segunda vez e geraria erro. Apenas escutamos o resultado.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (event === "SIGNED_IN" && session) {
-          router.replace("/dashboard");
-        }
-
-        // INITIAL_SESSION dispara ao final do _initialize().
-        // Se chegar aqui sem sessão, o exchange automático falhou.
-        if (event === "INITIAL_SESSION" && !session) {
-          const params = new URLSearchParams(window.location.search);
-          const errorParam = params.get("error");
-          const reason = errorParam ?? "pkce_exchange_failed";
-          router.replace(
-            `/login?error=auth_callback_failed&reason=${encodeURIComponent(reason)}`
-          );
-        }
+      // Supabase pode redirecionar com ?error=... no lugar do code
+      if (errorParam) {
+        console.error("[callback] OAuth error:", errorParam, errorDescription);
+        router.replace(
+          `/login?error=auth_callback_failed&reason=${encodeURIComponent(errorDescription ?? errorParam)}`
+        );
+        return;
       }
-    );
 
-    return () => subscription.unsubscribe();
+      if (!code) {
+        router.replace("/login?error=auth_callback_failed&reason=no_code");
+        return;
+      }
+
+      // Recupera o flowId: primeiro tenta a URL (?sb_flow_id=), depois sessionStorage.
+      // O sessionStorage é o fallback robusto para quando o Supabase remove o parâmetro
+      // sb_flow_id durante o redirect (URL registrada sem wildcard /**).
+      const sbFlowId =
+        params.get("sb_flow_id") ??
+        (() => {
+          try {
+            return sessionStorage.getItem("sb_oauth_flow_id");
+          } catch {
+            return null;
+          }
+        })();
+
+      // Limpa o sessionStorage
+      try {
+        sessionStorage.removeItem("sb_oauth_flow_id");
+      } catch {}
+
+      const supabase = createClient();
+
+      // Passa o flowId explicitamente para que exchangeCodeForSession encontre
+      // o verifier no slot correto: storageKey-flow-{flowId}-code-verifier.
+      // Sem o flowId, ele busca na chave legada (que não existe no auth-js v2.120+).
+      const { error } = await supabase.auth.exchangeCodeForSession(
+        code,
+        sbFlowId ? { flowId: sbFlowId } : undefined
+      );
+
+      if (error) {
+        console.error("[callback] exchangeCodeForSession:", error.message, "| flowId:", sbFlowId);
+        router.replace(
+          `/login?error=auth_callback_failed&reason=${encodeURIComponent(error.message)}`
+        );
+        return;
+      }
+
+      router.replace("/dashboard");
+    }
+
+    handleCallback();
   }, [router]);
 
   return (

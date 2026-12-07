@@ -45,17 +45,36 @@ function LoginContent() {
     setError(null);
 
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
+
+    // skipBrowserRedirect: true → retorna { url, flowId } antes de navegar.
+    // Isso garante que o flowId seja salvo no sessionStorage ANTES do redirect,
+    // pois o sessionStorage sobrevive a redirects cross-site na mesma aba
+    // enquanto o `sb_flow_id` na URL pode ser removido pelo Supabase dependendo
+    // da configuração de Redirect URLs.
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserRedirect: true,
       },
     });
 
-    if (error) {
+    if (error || !data?.url) {
       setError("Erro ao conectar com Google. Tente novamente.");
       setLoading(false);
+      return;
     }
+
+    // Persiste o flowId para o callback conseguir encontrar o code_verifier
+    // no slot correto (storageKey-flow-{flowId}-code-verifier).
+    if (data.flowId) {
+      try {
+        sessionStorage.setItem("sb_oauth_flow_id", data.flowId);
+      } catch {}
+    }
+
+    // Navega para o Google OAuth
+    window.location.href = data.url;
   };
 
   return (
