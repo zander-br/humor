@@ -9,29 +9,60 @@ function CallbackContent() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const code = searchParams.get("code");
-
-    if (!code) {
-      router.replace("/login?error=auth_callback_failed&reason=no_code");
-      return;
-    }
-
-    // Usar o BROWSER client — ele acessa o mesmo storage (cookies)
-    // onde o code_verifier foi gravado durante o signInWithOAuth.
-    // Isso resolve o erro de PKCE que ocorre quando o Route Handler
-    // tenta ler o verifier via server-side cookies.
     const supabase = createClient();
 
-    supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
+    async function handleCallback() {
+      const code = searchParams.get("code");
+      const errorParam = searchParams.get("error");
+      const errorDescription = searchParams.get("error_description");
+
+      // Supabase às vezes redireciona com ?error=... em vez de code
+      if (errorParam) {
+        console.error("[callback] OAuth error:", errorParam, errorDescription);
+        router.replace(
+          `/login?error=auth_callback_failed&reason=${encodeURIComponent(errorDescription ?? errorParam)}`
+        );
+        return;
+      }
+
+      if (!code) {
+        // Fluxo implícito: tokens chegam no hash (#access_token=...)
+        // O browser client com detectSessionInUrl:false não lê o hash
+        // automaticamente, então verificamos a sessão atual.
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          router.replace("/dashboard");
+        } else {
+          router.replace("/login?error=auth_callback_failed&reason=no_code");
+        }
+        return;
+      }
+
+      // Fluxo PKCE: troca o code pelo session usando o mesmo
+      // browser client que salvou o code_verifier (cookie com maxAge).
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+
       if (error) {
-        console.error("[auth/callback] exchangeCodeForSession error:", error.message);
+        console.error("[callback] exchangeCodeForSession:", error.message);
+
+        // Último recurso: o Supabase pode ter estabelecido a sessão
+        // mesmo assim (algumas versões fazem isso). Checamos antes de errar.
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          router.replace("/dashboard");
+          return;
+        }
+
         router.replace(
           `/login?error=auth_callback_failed&reason=${encodeURIComponent(error.message)}`
         );
-      } else {
-        router.replace("/dashboard");
+        return;
       }
-    });
+
+      router.replace("/dashboard");
+    }
+
+    handleCallback();
   }, [router, searchParams]);
 
   return (
@@ -41,7 +72,7 @@ function CallbackContent() {
           <span className="text-3xl">🧠</span>
         </div>
         <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-sm font-medium text-gray-500">Autenticando...</p>
+        <p className="text-sm font-medium text-gray-500">Autenticando…</p>
         <p className="text-xs text-gray-400 mt-1">Aguarde um momento</p>
       </div>
     </div>
