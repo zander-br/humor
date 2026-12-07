@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { getAuthClient } from "@/lib/supabase/auth-client";
 import { Suspense } from "react";
 
 function getErrorMessage(error: string | null, reason: string | null): string | null {
@@ -44,37 +44,22 @@ function LoginContent() {
     setLoading(true);
     setError(null);
 
-    const supabase = createClient();
+    // Usa o auth client (localStorage) em vez do @supabase/ssr (cookies).
+    // O code_verifier fica em localStorage — não é apagado por cross-site
+    // tracking prevention (Safari ITP, Brave, Firefox ETP) durante o redirect.
+    const authClient = getAuthClient();
 
-    // skipBrowserRedirect: true → retorna { url, flowId } antes de navegar.
-    // Isso garante que o flowId seja salvo no sessionStorage ANTES do redirect,
-    // pois o sessionStorage sobrevive a redirects cross-site na mesma aba
-    // enquanto o `sb_flow_id` na URL pode ser removido pelo Supabase dependendo
-    // da configuração de Redirect URLs.
-    const { data, error } = await supabase.auth.signInWithOAuth({
+    const { error } = await authClient.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
-        skipBrowserRedirect: true,
       },
     });
 
-    if (error || !data?.url) {
+    if (error) {
       setError("Erro ao conectar com Google. Tente novamente.");
       setLoading(false);
-      return;
     }
-
-    // Persiste o flowId para o callback conseguir encontrar o code_verifier
-    // no slot correto (storageKey-flow-{flowId}-code-verifier).
-    if (data.flowId) {
-      try {
-        sessionStorage.setItem("sb_oauth_flow_id", data.flowId);
-      } catch {}
-    }
-
-    // Navega para o Google OAuth
-    window.location.href = data.url;
   };
 
   return (

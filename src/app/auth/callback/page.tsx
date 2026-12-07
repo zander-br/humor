@@ -2,6 +2,7 @@
 
 import { useEffect, Suspense } from "react";
 import { useRouter } from "next/navigation";
+import { getAuthClient } from "@/lib/supabase/auth-client";
 import { createClient } from "@/lib/supabase/client";
 
 function CallbackContent() {
@@ -14,11 +15,12 @@ function CallbackContent() {
       const errorParam = params.get("error");
       const errorDescription = params.get("error_description");
 
-      // Supabase pode redirecionar com ?error=... no lugar do code
       if (errorParam) {
         console.error("[callback] OAuth error:", errorParam, errorDescription);
         router.replace(
-          `/login?error=auth_callback_failed&reason=${encodeURIComponent(errorDescription ?? errorParam)}`
+          `/login?error=auth_callback_failed&reason=${encodeURIComponent(
+            errorDescription ?? errorParam
+          )}`
         );
         return;
       }
@@ -28,41 +30,40 @@ function CallbackContent() {
         return;
       }
 
-      // Recupera o flowId: primeiro tenta a URL (?sb_flow_id=), depois sessionStorage.
-      // O sessionStorage é o fallback robusto para quando o Supabase remove o parâmetro
-      // sb_flow_id durante o redirect (URL registrada sem wildcard /**).
-      const sbFlowId =
-        params.get("sb_flow_id") ??
-        (() => {
-          try {
-            return sessionStorage.getItem("sb_oauth_flow_id");
-          } catch {
-            return null;
-          }
-        })();
+      // 1. Troca o code pela sessão usando o auth client (localStorage).
+      //    O code_verifier foi salvo em localStorage durante signInWithOAuth
+      //    na página de login — localStorage sobrevive ao redirect cross-site
+      //    enquanto cookies podem ser apagados por Safari ITP / Brave / Firefox ETP.
+      const authClient = getAuthClient();
+      const { data, error } = await authClient.auth.exchangeCodeForSession(code);
 
-      // Limpa o sessionStorage
-      try {
-        sessionStorage.removeItem("sb_oauth_flow_id");
-      } catch {}
-
-      const supabase = createClient();
-
-      // Passa o flowId explicitamente para que exchangeCodeForSession encontre
-      // o verifier no slot correto: storageKey-flow-{flowId}-code-verifier.
-      // Sem o flowId, ele busca na chave legada (que não existe no auth-js v2.120+).
-      const { error } = await supabase.auth.exchangeCodeForSession(
-        code,
-        sbFlowId ? { flowId: sbFlowId } : undefined
-      );
-
-      if (error) {
-        console.error("[callback] exchangeCodeForSession:", error.message, "| flowId:", sbFlowId);
+      if (error || !data?.session) {
+        console.error("[callback] exchangeCodeForSession:", error?.message);
         router.replace(
-          `/login?error=auth_callback_failed&reason=${encodeURIComponent(error.message)}`
+          `/login?error=auth_callback_failed&reason=${encodeURIComponent(
+            error?.message ?? "session_missing"
+          )}`
         );
         return;
       }
+
+      // 2. Sincroniza a sessão para os cookies do @supabase/ssr.
+      //    O middleware usa o server client (que lê cookies), então precisamos
+      //    escrever os tokens nos cookies antes de navegar para o dashboard.
+      const ssrClient = createClient();
+      const { error: syncError } = await ssrClient.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+
+      if (syncError) {
+        console.error("[callback] setSession sync:", syncError.message);
+        // Mesmo com falha no sync, a sessão está em localStorage.
+        // Tenta navegar — o middleware pode não reconhecer, mas vale tentar.
+      }
+
+      // 3. Limpa o localStorage do auth client (sessão agora nos cookies SSR).
+      await authClient.auth.signOut({ scope: "local" });
 
       router.replace("/dashboard");
     }
