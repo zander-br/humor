@@ -75,6 +75,10 @@ CREATE POLICY "Users can delete their own entries"
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT ALL ON public.mood_entries TO authenticated;
 
+-- service_role: usado pelas API routes do servidor (bypassa RLS, mas ainda
+-- precisa de GRANT explícito em tabelas criadas após o setup inicial)
+GRANT ALL ON public.mood_entries TO service_role;
+
 -- ============================================
 -- Tabela: share_tokens
 -- Tokens de compartilhamento para profissionais
