@@ -35,7 +35,12 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // If not logged in and trying to access a protected route
-  if (!user && pathname !== "/login" && !pathname.startsWith("/auth")) {
+  if (
+    !user &&
+    pathname !== "/login" &&
+    !pathname.startsWith("/auth") &&
+    !pathname.startsWith("/share")
+  ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

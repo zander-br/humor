@@ -74,3 +74,36 @@ CREATE POLICY "Users can delete their own entries"
 -- ============================================
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT ALL ON public.mood_entries TO authenticated;
+
+-- ============================================
+-- Tabela: share_tokens
+-- Tokens de compartilhamento para profissionais
+-- ============================================
+CREATE TABLE public.share_tokens (
+  id          UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id     UUID        NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  token       UUID        DEFAULT gen_random_uuid() UNIQUE NOT NULL,
+  user_name   TEXT,
+  created_at  TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_id)  -- apenas um token ativo por usuário
+);
+
+-- Index para busca por token (usado na página pública)
+CREATE INDEX share_tokens_token_idx ON public.share_tokens(token);
+
+-- ============================================
+-- RLS para share_tokens
+-- ============================================
+ALTER TABLE public.share_tokens ENABLE ROW LEVEL SECURITY;
+
+-- Usuários autenticados gerenciam apenas o próprio token
+CREATE POLICY "Users manage their own share token"
+  ON public.share_tokens
+  FOR ALL
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+-- A API de compartilhamento usa service_role (bypassa RLS automaticamente)
+-- Não é necessário expor tokens ao role anon via RLS
+
+GRANT ALL ON public.share_tokens TO authenticated;

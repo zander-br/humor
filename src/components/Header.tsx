@@ -5,8 +5,9 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
-import { LogOut, ChevronDown } from "lucide-react";
+import { LogOut, ChevronDown, Share2 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ShareModal } from "@/components/ShareModal";
 
 interface HeaderProps {
   user: User;
@@ -16,6 +17,7 @@ export function Header({ user }: HeaderProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [showShare, setShowShare] = useState(false);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -30,6 +32,7 @@ export function Header({ user }: HeaderProps) {
   const firstName = name.split(" ")[0];
 
   return (
+    <>
     <header className="sticky top-0 z-30 bg-white/70 dark:bg-slate-900/80 backdrop-blur-xl border-b border-white/80 dark:border-slate-700/50 shadow-sm">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
         {/* Brand */}
@@ -89,6 +92,17 @@ export function Header({ user }: HeaderProps) {
                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user.email}</p>
                   </div>
                   <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setShowShare(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors"
+                  >
+                    <Share2 size={15} />
+                    Compartilhar com profissional
+                  </button>
+                  <div className="border-t border-gray-100 dark:border-slate-700 mx-3" />
+                  <button
                     onClick={handleLogout}
                     disabled={loggingOut}
                     className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-60"
@@ -107,5 +121,9 @@ export function Header({ user }: HeaderProps) {
         </div>
       </div>
     </header>
+
+    {/* Modal de compartilhamento */}
+    {showShare && <ShareModal onClose={() => setShowShare(false)} />}
+    </>
   );
 }
