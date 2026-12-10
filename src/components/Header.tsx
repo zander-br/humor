@@ -96,10 +96,10 @@ export function Header({ user }: HeaderProps) {
                       setMenuOpen(false);
                       setShowShare(true);
                     }}
-                    className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors text-left"
                   >
                     <Share2 size={15} />
-                    Compartilhar com profissional
+                    Compartilhar
                   </button>
                   <div className="border-t border-gray-100 dark:border-slate-700 mx-3" />
                   <button
