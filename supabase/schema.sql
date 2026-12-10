@@ -103,7 +103,9 @@ CREATE POLICY "Users manage their own share token"
   USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
 
--- A API de compartilhamento usa service_role (bypassa RLS automaticamente)
--- Não é necessário expor tokens ao role anon via RLS
+-- service_role: usado pelas API routes do servidor (bypassa RLS, mas ainda
+-- precisa de GRANT explícito em tabelas criadas após o setup inicial do projeto)
+GRANT ALL ON public.share_tokens TO service_role;
 
+-- authenticated: usuários logados gerenciam o próprio token via RLS
 GRANT ALL ON public.share_tokens TO authenticated;
