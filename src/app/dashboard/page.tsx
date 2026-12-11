@@ -39,7 +39,7 @@ export default async function DashboardPage() {
   const todayEntry = allEntries.find((e) => e.date === today) ?? null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-indigo-50 dark:from-slate-950 dark:via-violet-950 dark:to-slate-950 transition-colors duration-300">
       <Dashboard user={user} entries={allEntries} todayEntry={todayEntry} />
     </div>
   );
