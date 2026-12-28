@@ -2,61 +2,103 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 
-type Theme = "light" | "dark";
+export type ThemeMode = "system" | "light" | "dark";
 
 interface ThemeContextValue {
-  theme: Theme;
-  toggleTheme: () => void;
+  /** Resolved theme applied to the UI ("light" or "dark") */
+  theme: "light" | "dark";
+  /** Current user preference, including "system" */
+  mode: ThemeMode;
+  cycleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "light",
-  toggleTheme: () => {},
+  mode: "system",
+  cycleTheme: () => {},
 });
 
 export function useTheme() {
   return useContext(ThemeContext);
 }
 
+function getSystemDark(): boolean {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function applyTheme(dark: boolean) {
+  document.documentElement.classList.toggle("dark", dark);
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [mode, setMode] = useState<ThemeMode>("system");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
-    // Sync with what the inline script already applied to <html>
-    const isDark = document.documentElement.classList.contains("dark");
-    setTheme(isDark ? "dark" : "light");
+    // Read stored preference; treat null / "system" as system mode
+    let stored: ThemeMode = "system";
+    try {
+      const raw = localStorage.getItem("theme") as ThemeMode | null;
+      if (raw === "light" || raw === "dark") stored = raw;
+    } catch {
+      // localStorage might be blocked
+    }
 
-    // Listen for OS preference changes — only when user hasn't set a manual preference
+    setMode(stored);
+
+    const resolved: "light" | "dark" =
+      stored === "system"
+        ? getSystemDark() ? "dark" : "light"
+        : stored;
+
+    setTheme(resolved);
+    applyTheme(resolved === "dark");
+
+    // Follow OS changes only when in system mode
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = (e: MediaQueryListEvent) => {
-      try {
-        if (!localStorage.getItem("theme")) {
-          const next: Theme = e.matches ? "dark" : "light";
+      setMode((current) => {
+        if (current === "system") {
+          const next: "light" | "dark" = e.matches ? "dark" : "light";
           setTheme(next);
-          document.documentElement.classList.toggle("dark", e.matches);
+          applyTheme(e.matches);
         }
-      } catch {
-        // localStorage might be blocked
-      }
+        return current;
+      });
     };
 
     mq.addEventListener("change", handleChange);
     return () => mq.removeEventListener("change", handleChange);
   }, []);
 
-  const toggleTheme = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.classList.toggle("dark", next === "dark");
+  /** Cycles: system → light → dark → system */
+  const cycleTheme = () => {
+    const order: ThemeMode[] = ["system", "light", "dark"];
+    const next = order[(order.indexOf(mode) + 1) % order.length];
+
+    setMode(next);
+
+    const resolved: "light" | "dark" =
+      next === "system"
+        ? getSystemDark() ? "dark" : "light"
+        : next;
+
+    setTheme(resolved);
+    applyTheme(resolved === "dark");
+
     try {
-      localStorage.setItem("theme", next);
+      if (next === "system") {
+        localStorage.removeItem("theme");
+      } else {
+        localStorage.setItem("theme", next);
+      }
     } catch {
       // localStorage might be blocked
     }
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, mode, cycleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

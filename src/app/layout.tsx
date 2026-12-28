@@ -11,8 +11,10 @@ export const metadata: Metadata = {
   },
 };
 
-// Inline script that runs before paint — avoids flash of wrong theme
-const themeScript = `(function(){try{var s=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(s==null&&d)){document.documentElement.classList.add('dark')}}catch(e){}})();`;
+// Inline script that runs before paint — avoids flash of wrong theme.
+// mode: null | "system"  → follow OS preference
+// mode: "dark" | "light" → explicit override
+const themeScript = `(function(){try{var s=localStorage.getItem('theme');var sys=window.matchMedia('(prefers-color-scheme: dark)').matches;var useDark=(s==='dark')||(s!=='light'&&sys);if(useDark){document.documentElement.classList.add('dark')}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
