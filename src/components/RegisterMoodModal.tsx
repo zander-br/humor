@@ -33,6 +33,7 @@ export function RegisterMoodModal({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [transitioning, setTransitioning] = useState(false);
 
   const question = questions[currentQuestion];
   const totalQuestions = questions.length;
@@ -51,15 +52,19 @@ export function RegisterMoodModal({
         },
       };
       setAnswers(newAnswers);
+      setTransitioning(true);
 
       // Auto-advance after a brief delay
       if (currentQuestion < totalQuestions - 1) {
         setTimeout(() => {
           setCurrentQuestion((c) => c + 1);
+          // Reativa pointer-events após o navegador limpar o hover do toque anterior
+          setTimeout(() => setTransitioning(false), 80);
         }, 280);
       } else {
         // Last question — go to summary
         setTimeout(() => {
+          setTransitioning(false);
           setStep("summary");
         }, 280);
       }
@@ -324,7 +329,7 @@ export function RegisterMoodModal({
           </div>
 
           {/* Options */}
-          <div className="space-y-2.5">
+          <div className={`space-y-2.5 ${transitioning ? "pointer-events-none" : ""}`}>
             {question.options.map((option, index) => {
               const isSelected =
                 selectedAnswer?.selected === index + 1;
