@@ -330,7 +330,7 @@ export function RegisterMoodModal({
                 selectedAnswer?.selected === index + 1;
               return (
                 <button
-                  key={index}
+                  key={`${currentQuestion}-${index}`}
                   onClick={() => handleSelectOption(index)}
                   className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all duration-150 group ${
                     isSelected
